@@ -2,6 +2,7 @@
 // Wymaga Node.js 20.6+. Start: node --env-file=.env bot.js
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
 import { startPanel } from './panel.js';
+import { apiPath } from './vinted-api.js';
 
 const TOKEN = process.env.TELEGRAM_TOKEN;
 if (!TOKEN) {
@@ -90,60 +91,56 @@ async function sendItem(item, search) {
 }
 
 // ---------- Vinted ----------
-const cookies = new Map(); // origin -> nagłówek Cookie
+const cookies = new Map(); // origin -> cookies sesji anonimowej
 
 async function getCookies(origin) {
   const res = await fetch(origin + '/', {
+    method: 'HEAD',
     headers: { 'user-agent': UA, accept: 'text/html', 'accept-language': 'pl-PL,pl;q=0.9' },
     signal: AbortSignal.timeout(30_000),
   });
   await res.arrayBuffer();
   if (!res.ok) throw Object.assign(new Error(`Vinted HTTP ${res.status}`), { status: res.status });
-  const cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
-  cookies.set(origin, cookie);
-  return cookie;
-}
-
-// Parametry z linku w przeglądarce mają inny format niż te w endpoincie.
-function apiPath(searchUrl) {
-  const src = new URL(searchUrl);
-  const out = new URLSearchParams();
-  const lists = {};
-  for (const [key, value] of src.searchParams) {
-    if (['page', 'time', 'order', 'per_page', 'search_id'].includes(key) || !value) continue;
-    if (key.endsWith('[]')) {
-      const name = key === 'catalog[]' ? 'catalog_ids' : key.slice(0, -2);
-      (lists[name] ??= []).push(value);
-    } else {
-      out.set(key, value);
-    }
-  }
-  const cat = src.pathname.match(/^\/catalog\/(\d+)/);
-  if (cat && !lists.catalog_ids) lists.catalog_ids = [cat[1]];
-  for (const [name, values] of Object.entries(lists)) out.set(name, values.join(','));
-  out.set('order', 'newest_first');
-  out.set('page', '1');
-  out.set('per_page', '96');
-  return `/api/v2/catalog/items?${out}`;
+  const pairs = res.headers.getSetCookie().map((c) => c.split(';')[0]).filter(Boolean);
+  const values = Object.fromEntries(pairs.map((pair) => {
+    const i = pair.indexOf('=');
+    return [pair.slice(0, i), pair.slice(i + 1)];
+  }));
+  const session = { cookie: pairs.join('; '), token: values.access_token_web, anonId: values.anon_id };
+  cookies.set(origin, session);
+  return session;
 }
 
 async function vintedJson(siteOrigin, path) {
-  const origin = ORIGIN_OVERRIDE || siteOrigin;
-  const request = async (cookie) =>
-    fetch(origin + path, {
+  const webOrigin = ORIGIN_OVERRIDE || siteOrigin;
+  const webUrl = new URL(webOrigin);
+  const edgeOrigin = ORIGIN_OVERRIDE || `${webUrl.protocol}//api.${webUrl.hostname.replace(/^www\./, '')}`;
+  const request = async (session) =>
+    fetch(edgeOrigin + path, {
       headers: {
         'user-agent': UA,
         accept: 'application/json, text/plain, */*',
         'accept-language': 'pl-PL,pl;q=0.9',
-        referer: origin + '/catalog',
-        cookie,
+        locale: 'pl-PL',
+        platform: 'web',
+        'x-next-app': 'marketplace-web',
+        origin: webOrigin,
+        referer: webOrigin + '/catalog',
+        cookie: session.cookie,
+        ...(session.token ? { authorization: `Bearer ${session.token}` } : {}),
+        ...(session.anonId ? { 'x-anon-id': session.anonId } : {}),
       },
       signal: AbortSignal.timeout(30_000),
     });
-  let res = await request(cookies.get(origin) ?? (await getCookies(origin)));
-  if (res.status === 401) res = await request(await getCookies(origin)); // sesja wygasła
+  let session = cookies.get(webOrigin) ?? (await getCookies(webOrigin));
+  let res = await request(session);
+  if (res.status === 401) {
+    cookies.delete(webOrigin);
+    session = await getCookies(webOrigin);
+    res = await request(session);
+  }
   if (!res.ok) {
-    cookies.delete(origin);
+    cookies.delete(webOrigin);
     throw Object.assign(new Error(`Vinted HTTP ${res.status}`), { status: res.status });
   }
   return res.json();

@@ -85,13 +85,23 @@ export function startPanel({ port, host, password, domain, state, save, parseSea
     }
     if (req.method === 'GET' && pathname === '/api/filters') {
       const params = new URLSearchParams();
-      if (/^\d+$/.test(q.get('catalog') ?? '')) params.set('catalog_ids', q.get('catalog'));
-      const data = await cached(`/api/v2/catalog/filters?${params}`);
+      if (/^\d+$/.test(q.get('catalog') ?? '')) params.set('attribute_ids[catalog]', q.get('catalog'));
+      const base = params.toString();
+      const data = await cached(`/svc-filters/filters${base ? `?${base}` : ''}`);
       if (!Array.isArray(data.filters)) throw new Error('Vinted zwrócił nieznany format filtrów');
       return {
-        filters: data.filters
+        filters: await Promise.all(data.filters
           .filter((f) => /^[a-z_]+$/.test(f?.code ?? '') && !['price', 'sort', 'sort_by'].includes(f.code))
-          .map((f) => ({ code: f.code, title: String(f.title ?? f.code), options: cleanOptions(f.options) })),
+          .map(async (f) => {
+            let options = f.options;
+            if (f.is_lazy || !Array.isArray(options) || !options.length) {
+              const facetParams = new URLSearchParams(params);
+              facetParams.set('filter_code', f.code);
+              try { options = (await cached(`/svc-filters/filters/facets?${facetParams}`)).options; }
+              catch { options = Array.isArray(options) ? options : []; }
+            }
+            return { code: f.code, title: String(f.title ?? f.code), options: cleanOptions(options) };
+          })),
       };
     }
     if (req.method === 'GET' && pathname === '/api/options') {
@@ -99,8 +109,8 @@ export function startPanel({ port, host, password, domain, state, save, parseSea
         filter_search_code: q.get('code') ?? '',
         filter_search_text: (q.get('text') ?? '').trim().toLowerCase().slice(0, 60),
       });
-      if (/^\d+$/.test(q.get('catalog') ?? '')) params.set('catalog_ids', q.get('catalog'));
-      const data = await cached(`/api/v2/catalog/filters/search?${params}`);
+      if (/^\d+$/.test(q.get('catalog') ?? '')) params.set('attribute_ids[catalog]', q.get('catalog'));
+      const data = await cached(`/svc-filters/filters/search?${params}`);
       return { options: cleanOptions(data.options) };
     }
     if (req.method === 'POST' && pathname === '/api/preview') {
