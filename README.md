@@ -14,6 +14,10 @@ Logi: `docker compose logs -f`
 
 Bez Dockera (Node.js 20.6+, bez `npm install`): `npm start`.
 
+## Coolify
+
+Nowy zasób z tego repo, build pack **Docker Compose**, plik `/docker-compose.coolify.yml`. W zmiennych ustaw `TELEGRAM_TOKEN` i `PANEL_PASSWORD`, a domenę usługi `bot` wpisz z portem kontenera: `https://twoja-domena:8080`.
+
 ## Dostęp do panelu
 
 Panel słucha tylko lokalnie na serwerze, na porcie 8080. Login dowolny, hasło z `.env`.

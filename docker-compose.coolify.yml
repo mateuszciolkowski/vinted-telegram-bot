@@ -1,0 +1,17 @@
+# Wersja dla Coolify: bez portów na hoście, ruch do panelu idzie przez proxy (HTTPS).
+# W Coolify ustaw domenę usługi "bot" jako https://twoja-domena:8080 (8080 to port kontenera).
+services:
+  bot:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:?}
+      PANEL_PASSWORD: ${PANEL_PASSWORD:?}
+      INTERVAL_SECONDS: ${INTERVAL_SECONDS:-90}
+    expose:
+      - "8080"
+    volumes:
+      - dane:/data
+volumes:
+  dane:
