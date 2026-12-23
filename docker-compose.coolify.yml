@@ -9,6 +9,7 @@ services:
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:?}
       PANEL_PASSWORD: ${PANEL_PASSWORD:?}
       INTERVAL_SECONDS: ${INTERVAL_SECONDS:-90}
+      VINTED_CSRF_TOKEN: ${VINTED_CSRF_TOKEN:-75f6c9fa-dc8e-4e52-a000-e09dd4084b3e}
     expose:
       - "8080"
     volumes:

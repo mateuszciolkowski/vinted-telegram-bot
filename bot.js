@@ -13,6 +13,7 @@ const INTERVAL_MS = Math.max(Number(process.env.INTERVAL_SECONDS) || 90, 60) * 1
 const DATA_FILE = process.env.DATA_FILE || 'data.json';
 const TG = process.env.TELEGRAM_API || 'https://api.telegram.org';
 const ORIGIN_OVERRIDE = process.env.VINTED_ORIGIN; // tylko do testów
+const VINTED_CSRF_TOKEN = process.env.VINTED_CSRF_TOKEN || '75f6c9fa-dc8e-4e52-a000-e09dd4084b3e';
 const MAX_SEEN = 1000;
 const MAX_BACKOFF_MS = 60 * 60 * 1000;
 const UA =
@@ -100,7 +101,7 @@ async function getCookies(origin) {
     signal: AbortSignal.timeout(30_000),
   });
   await res.arrayBuffer();
-  if (!res.ok) throw Object.assign(new Error(`Vinted HTTP ${res.status}`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(`Vinted sesja HTTP ${res.status}`), { status: res.status });
   const pairs = res.headers.getSetCookie().map((c) => c.split(';')[0]).filter(Boolean);
   const values = Object.fromEntries(pairs.map((pair) => {
     const i = pair.indexOf('=');
@@ -119,11 +120,12 @@ async function vintedJson(siteOrigin, path) {
     fetch(edgeOrigin + path, {
       headers: {
         'user-agent': UA,
-        accept: 'application/json, text/plain, */*',
+        accept: 'application/json, text/plain, */*, image/webp',
         'accept-language': 'pl-PL,pl;q=0.9',
         locale: 'pl-PL',
         platform: 'web',
         'x-next-app': 'marketplace-web',
+        'x-csrf-token': VINTED_CSRF_TOKEN,
         origin: webOrigin,
         referer: webOrigin + '/catalog',
         cookie: session.cookie,
@@ -141,9 +143,12 @@ async function vintedJson(siteOrigin, path) {
   }
   if (!res.ok) {
     cookies.delete(webOrigin);
-    throw Object.assign(new Error(`Vinted HTTP ${res.status}`), { status: res.status });
+    const type = (res.headers.get('content-type') ?? '').split(';')[0] || 'brak content-type';
+    const blocked = type.includes('text/html') ? ', strona antybotowa' : '';
+    throw Object.assign(new Error(`Vinted HTTP ${res.status} (${type}${blocked})`), { status: res.status });
   }
-  return res.json();
+  try { return await res.json(); }
+  catch { throw new Error('Vinted zwrócił niepoprawne JSON.'); }
 }
 
 async function fetchItems(search) {
