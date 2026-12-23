@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Łowca ogłoszeń</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--card:#fff;--ink:#17201c;--mute:#606b66;--line:#e3e6e4;--hover:#f3f5f4;--acc:#1f5f4a;--on:#fff;--soft:#e8f1ed;--shadow:0 8px 28px #0f1f1829}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#ebefed;--mute:#a0aba6;--line:#333b37;--hover:#29312d;--acc:#7cc9ac;--on:#0d1a15;--soft:#24372f;--shadow:0 8px 28px #0009}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:42px}
+button:hover{background:var(--hover)}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+button.main:hover{filter:brightness(1.1)}
+button.text{border:0;padding:4px 8px;min-height:34px;color:var(--mute);font-size:14px}
+button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=number],input[type=search]{width:100%;background:var(--hover);border:1px solid transparent;border-radius:8px;padding:10px 12px}
+input:focus{border-color:var(--acc)}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+header>div,main{max-width:1160px;margin:auto;padding:12px 20px}
+header>div{display:flex;gap:20px;align-items:center}
+h1{font-size:19px;margin:0;white-space:nowrap;color:var(--acc)}
+h2{font-size:22px;margin:0 0 12px}
+main{padding-bottom:80px}
+section{margin-top:24px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+details{position:relative}
+summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:42px;display:flex;align-items:center;gap:8px;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+summary:hover,details[open]>summary{background:var(--hover)}
+details.on>summary{border-color:var(--acc);background:var(--soft)}
+summary small{color:var(--acc);font-weight:600;font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+summary small:empty{display:none}
+.pop{position:absolute;z-index:10;top:calc(100% + 6px);left:0;width:340px;max-width:calc(100vw - 40px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.pop>.find{padding:12px 12px 8px}
+.opts{max-height:360px;overflow:auto}
+.opts label,.opts button{display:flex;gap:12px;align-items:center;width:100%;min-height:48px;padding:8px 16px;cursor:pointer;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-wrap:anywhere}
+.opts label:hover{background:var(--hover)}
+.opts>:last-child{border-bottom:0}
+.opts label .t{flex:1}
+.opts button.go::after{content:"›";content:"›" / "";margin-left:auto;color:var(--mute);font-size:22px;line-height:1}
+.opts button.back{font-weight:600}
+.opts input{accent-color:var(--acc);width:20px;height:20px;flex:none;margin:0}
+.opts h3{font-size:14px;color:var(--mute);margin:0;padding:12px 16px 4px;font-weight:600}
+.opts .mute{display:block;padding:14px 16px}
+.dot{width:22px;height:22px;border-radius:50%;border:1px solid #8886;flex:none}
+.price{display:flex;gap:10px;padding:14px}.price label{flex:1;font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.chips:empty{display:none}
+.chips button{background:var(--soft);border-color:transparent;border-radius:999px;min-height:34px;padding:4px 12px;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.bar input{flex:1;min-width:200px;min-height:42px}
+.imp{margin-top:18px;font-size:14px;color:var(--mute)}
+.imp input{margin:6px 0}
+.imp a{color:var(--acc);font-weight:600}
+.note{background:var(--soft);border-radius:8px;padding:12px 14px;margin:16px 0 0;font-size:15px}
+.mute{color:var(--mute);font-size:14px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.s{border:1px solid var(--line);border-radius:10px;padding:14px 14px 8px;background:var(--card)}
+.s b{display:block;overflow-wrap:anywhere}.s p{margin:2px 0 6px;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.s button{margin-left:-8px;margin-right:10px}.s.off{opacity:.65}
+#msg{min-height:24px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px 14px}
+.grid a{color:inherit;text-decoration:none;font-size:14px;overflow-wrap:anywhere}
+.grid a:hover img{filter:brightness(.94)}
+.grid img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--hover);display:block;margin-bottom:8px}
+.grid span{display:block;color:var(--mute)}.grid b{color:var(--acc);font-size:16px}
+[hidden]{display:none!important}
+@media(max-width:640px){header>div{flex-wrap:wrap;gap:8px}header>div,main{padding-left:14px;padding-right:14px}details{position:static}.filters{position:relative}.pop{left:0;right:0;width:auto;max-width:none}.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Łowca ogłoszeń</h1>
+  <input type="search" id="text" placeholder="Szukaj przedmiotów" aria-label="Szukaj przedmiotów">
+</div></header>
+<main>
+<p class="note" id="tg" hidden>Napisz do swojego bota na Telegramie <b>/start</b>. Bez tego nie ma dokąd wysyłać powiadomień.</p>
+<section>
+  <h2 id="head">Nowe wyszukiwanie</h2>
+  <div class="filters" id="bar">
+    <div id="filters" style="display:contents"></div>
+    <details id="pd"><summary>Cena<small id="n-price"></small></summary><div class="pop"><div class="price">
+      <label>Od (zł)<input type="number" id="from" min="0" step="any"></label>
+      <label>Do (zł)<input type="number" id="to" min="0" step="any"></label>
+    </div></div></details>
+  </div>
+  <div class="chips" id="chips"></div>
+  <p class="note" id="warn" role="status" hidden></p>
+  <div class="bar">
+    <input type="text" id="name" maxlength="80" placeholder="Nazwa w powiadomieniach (opcjonalnie)" aria-label="Nazwa w powiadomieniach">
+    <button id="prev">Pokaż pasujące</button>
+    <button class="main" id="save">Zapisz i obserwuj</button>
+    <button id="cancel" hidden>Anuluj edycję</button>
+  </div>
+  <div class="imp">
+    <label for="link">Masz już filtry na Vinted? Wklej link, wczytam wszystkie.</label>
+    <input type="text" id="link" placeholder="https://www.vinted.pl/catalog?...">
+    Szybciej: przeciągnij <a id="bm">Do łowcy</a> na pasek zakładek i klikaj, gdy jesteś na Vinted.
+  </div>
+  <p id="msg" role="status"></p>
+  <div class="grid" id="grid"></div>
+</section>
+<section>
+  <h2>Obserwowane</h2>
+  <div id="list"></div>
+</section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+// Stan awaryjny, gdy Vinted nie odda list. Te ID to stany przedmiotów.
+const STATUS = [['6','Nowy z metką'],['1','Nowy bez metki'],['2','Bardzo dobry'],['3','Dobry'],['4','Zadowalający']]
+  .map(([id, title]) => ({ id, title, options: [] }));
+const FALLBACK = [
+  { code: 'catalog', title: 'Kategoria', options: [] }, { code: 'brand', title: 'Marka', options: [] },
+  { code: 'size', title: 'Rozmiar', options: [] }, { code: 'status', title: 'Stan', options: STATUS },
+  { code: 'color', title: 'Kolor', options: [] }, { code: 'material', title: 'Materiał', options: [] }];
+const IGNORED = ['page', 'time', 'order', 'per_page', 'search_id'];
+
+let app = { domain: 'www.vinted.pl', searches: [] };
+let filters = [], sel = {}, path = [], extra = [], editing = null, loadNo = 0;
+let open = null;
+const COLORS = { czarny:'#111', brązowy:'#7a4a2a', szary:'#8d9296', beżowy:'#e3d2b4', różowy:'#f4a3c0', fioletowy:'#7d3f98', czerwony:'#cc2d2d', żółty:'#f6d743', niebieski:'#2f6fd0', zielony:'#3a8f4a', pomarańczowy:'#f08a24', biały:'#fff', srebrny:'#c4c8cc', złoty:'#cfa93a', khaki:'#7d7a4a', turkusowy:'#2fb5b0', kremowy:'#f7efd9', morelowy:'#fbc39a', koralowy:'#f9705a', burgundowy:'#6d1a2d', bordowy:'#6d1a2d', liliowy:'#c3a5dc', jasnoniebieski:'#9ccbee', granatowy:'#1c2c56', ciemnozielony:'#1f4a2c', musztardowy:'#d3a21d', miętowy:'#a5dfc6', wielobarwny:'conic-gradient(#e33,#fb3,#3a5,#38d,#a4c,#e33)', wielokolorowy:'conic-gradient(#e33,#fb3,#3a5,#38d,#a4c,#e33)' };
+
+async function api(url, method = 'GET', body) {
+  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Błąd ' + r.status);
+  return j;
+}
+const paramOf = (code) => code + '_ids[]';
+const catalog = () => path.at(-1)?.id ?? '';
+const say = (t) => { $('msg').textContent = t; };
+
+function buildUrl() {
+  const u = new URL('https://' + app.domain + '/catalog'), p = u.searchParams;
+  if ($('text').value.trim()) p.set('search_text', $('text').value.trim());
+  if (catalog()) p.append('catalog[]', catalog());
+  for (const [code, map] of Object.entries(sel)) for (const id of map.keys()) p.append(paramOf(code), id);
+  if ($('from').value) p.set('price_from', $('from').value);
+  if ($('to').value) p.set('price_to', $('to').value);
+  for (const [k, v] of extra) p.append(k, v);
+  if (($('from').value || $('to').value) && !p.has('currency')) p.set('currency', 'PLN');
+  return u.href;
+}
+const labels = () => ({ catalog: path, ...Object.fromEntries(Object.entries(sel).map(([c, m]) => [c, Object.fromEntries(m)])) });
+
+function readUrl(link, known = {}) {
+  const u = new URL(link);
+  if (!/(^|\.)vinted\./.test(u.hostname) || !u.pathname.startsWith('/catalog')) throw new Error();
+  sel = {}; path = []; extra = [];
+  $('text').value = $('from').value = $('to').value = '';
+  const cats = [];
+  const inPath = u.pathname.match(/^\/catalog\/(\d+)(?:-([\w-]+))?/);
+  for (const [k, v] of u.searchParams) {
+    if (IGNORED.includes(k) || !v) continue;
+    const list = k.match(/^([a-z_]+)_ids(\[\])?$/);
+    if (k === 'search_text') $('text').value = v;
+    else if (k === 'price_from') $('from').value = v;
+    else if (k === 'price_to') $('to').value = v;
+    else if (k === 'catalog[]' || k === 'catalog_ids') cats.push(...v.split(','));
+    else if (list) for (const id of v.split(',')) (sel[list[1]] ??= new Map()).set(id, known[list[1]]?.[id] ?? '#' + id);
+    else extra.push([k, v]);
+  }
+  if (!cats.length && inPath) cats.push(inPath[1]);
+  if (cats.length) {
+    path = known.catalog?.at?.(-1)?.id === cats[0] ? [...known.catalog]
+      : [{ id: cats[0], title: inPath?.[1] === cats[0] && inPath[2] ? inPath[2].replaceAll('-', ' ') : 'kategoria #' + cats[0] }];
+    for (const c of cats.slice(1)) extra.push(['catalog[]', c]);
+  }
+}
+
+// Podmienia numery na nazwy, gdy lista z Vinted już je zna.
+function learn(code, options) {
+  for (const o of options) {
+    if (o.id && sel[code]?.has(o.id)) sel[code].set(o.id, o.title);
+    learn(code, o.options);
+  }
+}
+
+async function loadFilters() {
+  const no = ++loadNo;
+  $('filters').setAttribute('aria-busy', 'true');
+  try {
+    const r = await api('/api/filters?catalog=' + catalog());
+    if (no !== loadNo) return;
+    filters = r.filters;
+    if (!filters.some((f) => f.code === 'status' && f.options.length)) filters = [...filters.filter((f) => f.code !== 'status'), FALLBACK[3]];
+    $('warn').hidden = true;
+  } catch (e) {
+    if (no !== loadNo) return;
+    filters = FALLBACK;
+    $('warn').textContent = 'Vinted nie oddał list filtrów (' + e.message + '). Ustaw filtry na Vinted i wklej link powyżej, zadziała tak samo.';
+    $('warn').hidden = false;
+  }
+  $('filters').removeAttribute('aria-busy');
+  for (const f of filters) learn(f.code, f.options);
+  render();
+}
+
+function toggle(code, o, on) {
+  const m = (sel[code] ??= new Map());
+  on ? m.set(o.id, o.title) : m.delete(o.id);
+  if (!m.size) delete sel[code];
+  renderChips();
+}
+
+function optionNodes(code, options, box) {
+  for (const o of options) {
+    if (o.options.length) { box.append(el('h3', { textContent: o.title })); optionNodes(code, o.options, box); continue; }
+    if (!o.id || o.group) continue;
+    const input = el('input', { type: 'checkbox', checked: !!sel[code]?.has(o.id), onchange: (e) => toggle(code, o, e.target.checked) });
+    const dot = code === 'color' && COLORS[o.title.toLowerCase()];
+    const swatch = dot ? [el('span', { className: 'dot' })] : [];
+    if (dot) swatch[0].style.background = dot;
+    box.append(el('label', {}, ...swatch, el('span', { className: 't', textContent: o.title }), input));
+  }
+}
+
+function pickCategory(p) { path = p; $('grid').replaceChildren(); say(''); delete sel.size; loadFilters(); }
+
+function categoryBox(f) {
+  const box = el('div', { className: 'opts' });
+  if (path.length) box.append(el('button', { className: 'back', textContent: '← ' + (path.at(-2)?.title ?? 'Wszystkie kategorie'), onclick: () => pickCategory(path.slice(0, -1)) }));
+  // Lista bywa całym drzewem albo samymi podkategoriami.
+  const find = (os, id) => { for (const o of os) { if (o.id === id) return o; const x = find(o.options, id); if (x) return x; } };
+  const here = path.length && find(f.options, catalog());
+  const used = new Set(path.map((p) => p.id));
+  const kids = (here ? here.options : f.options).filter((o) => o.id && !used.has(o.id));
+  for (const o of kids) box.append(el('button', { className: 'go', textContent: o.title, onclick: () => pickCategory([...path, { id: o.id, title: o.title }]) }));
+  if (!kids.length) box.append(el('span', { className: 'mute', textContent: path.length ? 'Brak podkategorii.' : 'Brak listy. Wklej link z Vinted.' }));
+  return box;
+}
+
+function listBox(f) {
+  const wrap = el('div'), box = el('div', { className: 'opts' });
+  const show = (os) => { box.replaceChildren(); optionNodes(f.code, os, box); if (!box.childNodes.length) box.append(el('span', { className: 'mute', textContent: 'Nic tu nie ma.' })); };
+  if (f.code === 'brand' || !f.options.length) {
+    let timer, no = 0;
+    const input = el('input', { type: 'text', placeholder: f.code === 'brand' ? 'Szukaj marki albo wklej link vinted.pl/brand/...' : 'Szukaj', ariaLabel: 'Szukaj: ' + f.title });
+    input.autocomplete = 'off';
+    input.oninput = () => {
+      clearTimeout(timer);
+      const mine = ++no, v = input.value.trim(), brand = f.code === 'brand' && v.match(/\/brand\/(\d+)(?:-([\w-]+))?/);
+      if (brand) { toggle('brand', { id: brand[1], title: brand[2]?.replaceAll('-', ' ') ?? '#' + brand[1] }, true); input.value = ''; return show(f.options); }
+      if (!v) return show(f.options);
+      timer = setTimeout(async () => {
+        try {
+          const r = await api('/api/options?' + new URLSearchParams({ code: f.code, text: v, catalog: catalog() }));
+          if (mine === no) show(r.options);
+        } catch (e) {
+          if (mine === no) box.replaceChildren(el('span', { className: 'mute', textContent: 'Vinted zablokował wyszukiwarkę (' + e.message + '). Wybierz to na Vinted i wklej link.' }));
+        }
+      }, 500);
+    };
+    wrap.append(el('div', { className: 'find' }, input));
+  }
+  show(f.options); wrap.append(box); return wrap;
+}
+
+function render() {
+  $('filters').replaceChildren(...filters.map((f) => {
+    const d = el('details', { open: open === f.code }, el('summary', {}, f.title, el('small', { id: 'n-' + f.code })), el('div', { className: 'pop' }, f.code === 'catalog' ? categoryBox(f) : listBox(f)));
+    d.dataset.code = f.code;
+    return d;
+  }));
+  renderChips();
+}
+
+function renderChips() {
+  for (const f of filters) {
+    const n = $('n-' + f.code);
+    if (n) n.textContent = f.code === 'catalog' ? path.at(-1)?.title ?? '' : sel[f.code]?.size || '';
+    n?.closest('details').classList.toggle('on', !!n.textContent);
+  }
+  const a = $('from').value, b = $('to').value;
+  $('n-price').textContent = a && b ? a + '–' + b + ' zł' : a ? 'od ' + a + ' zł' : b ? 'do ' + b + ' zł' : '';
+  $('pd').classList.toggle('on', !!(a || b));
+  const chip = (t, fn) => el('button', { textContent: t + ' ✕', ariaLabel: 'Usuń filtr: ' + t, onclick: fn });
+  $('chips').replaceChildren(
+    ...(path.length ? [chip(path.at(-1).title, () => pickCategory([]))] : []),
+    ...Object.entries(sel).flatMap(([c, m]) => [...m].map(([id, title]) => chip(title, () => { toggle(c, { id }, false); render(); }))),
+    ...extra.filter(([k]) => k !== 'currency').map((x) => chip(x[0].replace('[]', '') + ': ' + x[1], () => { extra = extra.filter((y) => y !== x); renderChips(); })));
+}
+
+function describe(s) {
+  const p = new URL(s.url).searchParams, l = s.labels, out = [];
+  if (p.get('search_text')) out.push('„' + p.get('search_text') + '”');
+  if (l.catalog?.length) out.push(l.catalog.at(-1).title);
+  for (const [c, m] of Object.entries(l)) if (c !== 'catalog') out.push(Object.values(m).join(', '));
+  if (p.get('price_from')) out.push('od ' + p.get('price_from') + ' zł');
+  if (p.get('price_to')) out.push('do ' + p.get('price_to') + ' zł');
+  return out.join(' · ') || 'Bez filtrów';
+}
+
+async function refresh() {
+  app = await api('/api/state');
+  $('tg').hidden = app.telegram;
+  $('list').replaceChildren(...(app.searches.length ? app.searches.map((s) => el('div', { className: 's' + (s.paused ? ' off' : '') },
+    el('b', { textContent: s.name + (s.paused ? ' (wstrzymane)' : '') }), el('p', { textContent: describe(s) }),
+    el('button', { className: 'text', textContent: 'Edytuj', onclick: () => edit(s) }),
+    el('button', { className: 'text', textContent: s.paused ? 'Wznów' : 'Wstrzymaj', onclick: act(async () => { await api('/api/searches/' + s.id, 'PUT', { paused: !s.paused }); await refresh(); }) }),
+    el('button', { className: 'text', textContent: 'Usuń', onclick: function () {
+      if (this.textContent === 'Usuń') { this.textContent = 'Na pewno?'; setTimeout(() => (this.textContent = 'Usuń'), 3000); return; }
+      act(async () => { await api('/api/searches/' + s.id, 'DELETE'); if (editing === s.id) reset(); await refresh(); })();
+    } }))) : [el('p', { className: 'mute', textContent: 'Nic jeszcze nie obserwujesz.' })]));
+}
+const act = (fn) => async () => { try { await fn(); } catch (e) { say('Nie udało się: ' + e.message); } };
+
+function mode(id, name = '') {
+  editing = id; $('name').value = name; $('link').value = ''; say(''); $('grid').replaceChildren();
+  $('head').textContent = id ? 'Edycja: ' + name : 'Nowe wyszukiwanie';
+  $('save').textContent = id ? 'Zapisz zmiany' : 'Zapisz i obserwuj';
+  $('cancel').hidden = !id;
+}
+function reset() { open = null; mode(null); readUrl('https://' + app.domain + '/catalog'); loadFilters(); }
+function edit(s) { open = null; mode(s.id, s.name); readUrl(s.url, s.labels); loadFilters(); scrollTo({ top: 0, behavior: 'smooth' }); }
+function importLink(link) {
+  try { readUrl(link.trim()); say('Wczytane. Sprawdź filtry i zapisz.'); loadFilters(); }
+  catch { say('To nie wygląda na link z katalogu Vinted.'); }
+}
+
+// Otwarty jest zawsze najwyżej jeden filtr; klik obok lub Esc go zamyka.
+const closeAll = (but) => { for (const d of document.querySelectorAll('details[open]')) if (d !== but) d.open = false; };
+$('bar').addEventListener('toggle', (e) => { if (e.target.open) { open = e.target.dataset.code ?? null; closeAll(e.target); const f = e.target.querySelector('.find input'); if (f && matchMedia('(hover:hover)').matches) f.focus();
+  const p = e.target.querySelector('.pop'); p.style.left = ''; if (innerWidth > 640) { const over = p.getBoundingClientRect().right - innerWidth + 20; if (over > 0) p.style.left = -over + 'px'; } } }, true);
+document.addEventListener('click', (e) => { if (e.target.isConnected && !e.target.closest('details')) { open = null; closeAll(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { open = null; closeAll(); } });
+$('from').oninput = $('to').oninput = renderChips;
+$('text').onkeydown = (e) => { if (e.key === 'Enter') $('prev').click(); };
+$('link').oninput = (e) => { if (/^https?:\/\//.test(e.target.value.trim())) importLink(e.target.value); };
+$('cancel').onclick = reset;
+$('save').onclick = act(async () => {
+  $('save').disabled = true;
+  try {
+    const body = { url: buildUrl(), name: $('name').value, labels: labels() };
+    const s = await api('/api/searches' + (editing ? '/' + editing : ''), editing ? 'PUT' : 'POST', body);
+    reset(); say('Zapisane: ' + s.name + '. Nowe ogłoszenia przyjdą na Telegrama.'); await refresh();
+  } finally { $('save').disabled = false; }
+});
+$('prev').onclick = act(async () => {
+  $('prev').disabled = true; say('Sprawdzam…'); $('grid').replaceChildren();
+  try {
+    const { items } = await api('/api/preview', 'POST', { url: buildUrl() });
+    say(items.length ? 'Najnowsze pasujące:' : 'Teraz nic nie pasuje.');
+    $('grid').replaceChildren(...items.map((i) => el('a', { href: i.url, target: '_blank', rel: 'noreferrer' },
+      el('img', { src: i.photo ?? '', alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }), el('span', { textContent: i.title }), el('span', { textContent: [i.brand, i.size].filter(Boolean).join(' · ') }), el('b', { textContent: i.price }))));
+  } finally { $('prev').disabled = false; }
+});
+$('bm').href = "javascript:void open('" + location.origin + "/?add='+encodeURIComponent(location.href))";
+
+act(async () => {
+  await refresh(); reset();
+  const add = new URLSearchParams(location.search).get('add');
+  if (add) { history.replaceState(null, '', '/'); importLink(add); }
+})();
+</script>
+</body>
+</html>

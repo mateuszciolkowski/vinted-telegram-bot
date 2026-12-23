@@ -1,0 +1,8 @@
+{
+  "name": "vinted-telegram-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.6" },
+  "scripts": { "start": "node --env-file=.env bot.js" }
+}

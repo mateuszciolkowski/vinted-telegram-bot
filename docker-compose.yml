@@ -1,0 +1,16 @@
+services:
+  bot:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:?ustaw w .env}
+      PANEL_PASSWORD: ${PANEL_PASSWORD:?ustaw w .env}
+      INTERVAL_SECONDS: ${INTERVAL_SECONDS:-90}
+    ports:
+      # Panel widoczny tylko lokalnie na serwerze. Na świat wystaw go przez HTTPS (README).
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - dane:/data
+volumes:
+  dane:
